@@ -71,11 +71,14 @@ void control_system_task(void *arg)
     TickType_t last_wake = xTaskGetTickCount();
     while (!safety_system_is_shutting_down())
     {
-        // Add telemetry samples to the UDP interface
-        udp_interface_add_control_sample(shaft_angles[0], shaft_angles[1]);
+       // Read encoder positions
+       encoder_driver_get_angles(shaft_angles);
 
-        // Wait for the next cycle
-        xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(cfg.task_period_ms));
+       // Add encoder positions to UDP telemetry
+       udp_interface_add_control_sample(shaft_angles[0], shaft_angles[1]);
+
+       // Wait for the next cycle
+       xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(cfg.task_period_ms));
     }
 
     // Cleanup and exit the task
