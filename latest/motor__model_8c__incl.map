@@ -1,0 +1,16 @@
+<map id="templates/motor_model.c" name="templates/motor_model.c">
+<area shape="rect" id="Node000001" title="Motor model implementation file." alt="" coords="182,5,371,33"/>
+<area shape="rect" id="Node000002" href="$motor__model_8h.html" title="Motor model header file." alt="" coords="5,81,126,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,36,118,78,116,73,240,31"/>
+<area shape="rect" id="Node000005" href="$common__math_8h.html" title="Common mathematical functions header file." alt="" coords="149,81,280,109"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="267,32,237,71,234,67,263,35"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="304,81,374,109"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="288,31,321,69,315,69,287,36"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="397,81,467,109"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="304,31,393,74,388,74,304,36"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="25,157,106,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="67,107,68,142,63,140,64,111"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="154,157,225,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="88,107,157,147,152,150,87,112"/>
+<area shape="poly" id="edge5_Node000005_Node000004" title=" " alt="" coords="212,108,201,144,197,140,208,111"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="templates/pi_controller.h" name="templates/pi_controller.h">
+<area shape="rect" id="Node000001" title="PI velocity controller header file." alt="" coords="5,5,189,33"/>
+<area shape="rect" id="Node000002" href="$pi__controller_8c.html" title="PI controller implementation file." alt="" coords="6,81,188,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,47,99,82,95,80,95,51"/>
+</map>
