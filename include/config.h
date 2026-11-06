@@ -39,7 +39,7 @@
 #define MOTOR_DRIVER_MOTOR_B_FREE_SPIN false            /**< Motor B free spin configuration */
 
 // Control system configuration constants
-#define CONTROL_SYSTEM_TASK_PERIOD_MS 55555                                   /**< Control system task period [ms] */
+#define CONTROL_SYSTEM_TASK_PERIOD_MS 5                                               /**< Control system task period [ms] */
 #define CONTROL_SYSTEM_TASK_PERIOD_S ((float)CONTROL_SYSTEM_TASK_PERIOD_MS / 1000.0f) /**< Control system task period [s] */
 
 // Sequencer configuration constants
