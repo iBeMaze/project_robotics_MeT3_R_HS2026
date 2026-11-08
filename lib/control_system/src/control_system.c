@@ -59,6 +59,7 @@ esp_err_t control_system_init(const control_system_config_t *config)
     ESP_ERROR_CHECK(encoder_driver_init(&cfg.encoder_config));
     ESP_ERROR_CHECK(motor_driver_init(&cfg.motor_driver_config));
     ESP_ERROR_CHECK(motor_model_init(&cfg.motor_model_config));
+    ESP_ERROR_CHECK(pd_controller_init(&cfg.pd_controller_config));
 
     // Set the control system initialized bit in the event group
     xEventGroupSetBits(control_system_event_group, CONTROL_SYSTEM_INITIALIZED_BIT);
@@ -77,37 +78,52 @@ void control_system_task(void *arg)
         pdTRUE,
         portMAX_DELAY);
 
+    // Das Motorenmodell verarbeitet weiterhin beide Motoren.
     float shaft_angles[2] = {0.0f, 0.0f};
     float q[2] = {0.0f, 0.0f};
     float qd[2] = {0.0f, 0.0f};
+    float Q[2] = {0.0f, 0.0f};
     float motor_voltages[2] = {0.0f, 0.0f};
 
     TickType_t last_wake = xTaskGetTickCount();
 
-    float Q_test[2] = {0.01f, 0.01f}; // Radmoment [Nm]
-    float qd_test[2] = {1.0f, 1.0f};  // Radgeschwindigkeit [rad/s]
-    float U_test[2] = {0.0f, 0.0f};
-
-    motor_model_calc_voltage(Q_test, qd_test, U_test);
-
-    ESP_LOGI(TAG, "Modelltest: U_A = %.3f V, U_B = %.3f V",
-             U_test[0], U_test[1]);
-
     while (!safety_system_is_shutting_down())
     {
-        // Motorwellenwinkel auslesen
+        // 1. Motorwellenwinkel über die Encoder erfassen.
         encoder_driver_get_angles(shaft_angles);
 
-        // Radposition und Radgeschwindigkeit berechnen
+        // 2. Getriebeübersetzung und Drehrichtung berücksichtigen.
+        //    q enthält danach die Radwinkel in rad.
         motor_model_calc_q(shaft_angles, q);
+
+        // 3. Radgeschwindigkeiten aus der Winkeländerung berechnen.
+        //    qd enthält die Geschwindigkeiten in rad/s.
         motor_model_calc_qd(q, qd);
 
-        // Beide Radpositionen an das WebGUI senden
-        udp_interface_add_control_sample(q[0], q[1]);
+        // 4. Rad A dient als Sollwert für Rad B.
+        //    Der PD-Regler hat dim = 1 und verarbeitet deshalb
+        //    jeweils genau einen Wert an den übergebenen Adressen:
+        //      Istwert: q[1] = Winkel von Rad B
+        //      Sollwert: q[0] = Winkel von Rad A
+        //      Ausgang: Q[1] = gewünschtes Drehmoment für Rad B
+        Q[0] = 0.0f;
+        pd_controller_calc_Q(&q[1], &q[0], &Q[1]);
 
-        // Für den Test von Hand 0 V vorgeben
+        // 5. Raddrehmoment und Radgeschwindigkeit in Spannung umrechnen.
+        motor_model_calc_voltage(Q, qd, motor_voltages);
+
+        // 6. Rad A erhält keine aktive Ansteuerspannung.
+        //    Explizit nach dem Motorenmodell setzen, weil dieses auch
+        //    bei Q[0] = 0 einen geschwindigkeitsabhängigen Anteil berechnet.
+        motor_voltages[0] = 0.0f;
+
+        // 7. Spannungen an die Motoren ausgeben.
         motor_driver_set_voltage(motor_voltages);
 
+        // 8. Sollwinkel und Istwinkel im WebGUI vergleichen.
+        udp_interface_add_control_sample(q[0], q[1]);
+
+        // 9. Bis zum nächsten Regelzyklus warten.
         xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(cfg.task_period_ms));
     }
 
@@ -116,6 +132,7 @@ void control_system_task(void *arg)
         CONTROL_SYSTEM_INITIALIZED_BIT);
 
     motor_model_cleanup();
+    pd_controller_cleanup();
 
     ESP_ERROR_CHECK(safety_system_unregister_task());
     ESP_LOGI(TAG, "Control system task finished.");

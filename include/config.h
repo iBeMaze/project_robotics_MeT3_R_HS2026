@@ -52,3 +52,10 @@
 #define MOTOR_MODEL_MAX_TORQUE_INTERMITTENT 0.00459f /**< Maximum intermittent input shaft torque [Nm] */
 #define MOTOR_MODEL_MAX_VELOCITY 523.60f             /**< Maximum input shaft velocity [rad/s] */
 #define MOTOR_MODEL_INVERT_DIRECTION false           /**< Flag to indicate if the motor direction should be inverted */
+
+// PD-Regler für ein frei drehendes Rad
+#define PD_CONTROLLER_KP 400.0f
+#define PD_CONTROLLER_KD 40.0f
+
+// Radträgheit plus auf die Radachse umgerechnete Rotorträgheit [kg*m^2]
+#define PD_CONTROLLER_INERTIA 0.000094052f

@@ -85,6 +85,11 @@ void app_main()
         },
     };
 
+    // Wir regeln nur Rad B, deshalb genügt eine 1x1-Massenmatrix.
+    // "static" hält die Daten auch nach dem Ende von app_main() gültig.
+    static const float pd_mass_matrix[1] = {
+        PD_CONTROLLER_INERTIA};
+
     const control_system_config_t control_config = {
         .task_period_ms = CONTROL_SYSTEM_TASK_PERIOD_MS,
         .encoder_config = {
@@ -103,6 +108,14 @@ void app_main()
             .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
             .params = motor_params,
             .nr_of_motors = 2,
+        },
+
+        .pd_controller_config = {
+            .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
+            .kp = PD_CONTROLLER_KP,
+            .kd = PD_CONTROLLER_KD,
+            .M = pd_mass_matrix,
+            .dim = 1,
         }
 
     };
