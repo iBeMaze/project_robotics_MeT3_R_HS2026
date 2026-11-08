@@ -27,11 +27,6 @@ static EventGroupHandle_t control_system_event_group = NULL; /**< Event group fo
  * @param x Phase of the wave in cycles.
  * @return Triangle wave value in the range [0, 1].
  */
-static float triangle_wave(float x)
-{
-    float phase = x - floorf(x);              // Fractional part in [0, 1)
-    return 1.0f - 2.0f * fabsf(phase - 0.5f); // 0 at integers, 1 at half-integers
-}
 
 esp_err_t control_system_init(const control_system_config_t *config)
 {
@@ -63,6 +58,7 @@ esp_err_t control_system_init(const control_system_config_t *config)
     // Initialize all control system components
     ESP_ERROR_CHECK(encoder_driver_init(&cfg.encoder_config));
     ESP_ERROR_CHECK(motor_driver_init(&cfg.motor_driver_config));
+    ESP_ERROR_CHECK(motor_model_init(&cfg.motor_model_config));
 
     // Set the control system initialized bit in the event group
     xEventGroupSetBits(control_system_event_group, CONTROL_SYSTEM_INITIALIZED_BIT);
@@ -72,40 +68,54 @@ esp_err_t control_system_init(const control_system_config_t *config)
 
 void control_system_task(void *arg)
 {
-    // Register the control system task with the safety system
     ESP_ERROR_CHECK(safety_system_register_task());
 
-    // Wait for initialization
-    xEventGroupWaitBits(control_system_event_group, CONTROL_SYSTEM_INITIALIZED_BIT, pdFALSE, pdTRUE, portMAX_DELAY);
+    xEventGroupWaitBits(
+        control_system_event_group,
+        CONTROL_SYSTEM_INITIALIZED_BIT,
+        pdFALSE,
+        pdTRUE,
+        portMAX_DELAY);
 
-    // Main control loop
     float shaft_angles[2] = {0.0f, 0.0f};
+    float q[2] = {0.0f, 0.0f};
+    float qd[2] = {0.0f, 0.0f};
+    float motor_voltages[2] = {0.0f, 0.0f};
 
     TickType_t last_wake = xTaskGetTickCount();
 
+    float Q_test[2] = {0.01f, 0.01f}; // Radmoment [Nm]
+    float qd_test[2] = {1.0f, 1.0f};  // Radgeschwindigkeit [rad/s]
+    float U_test[2] = {0.0f, 0.0f};
+
+    motor_model_calc_voltage(Q_test, qd_test, U_test);
+
+    ESP_LOGI(TAG, "Modelltest: U_A = %.3f V, U_B = %.3f V",
+             U_test[0], U_test[1]);
+
     while (!safety_system_is_shutting_down())
     {
-        // Read encoder positions every control cycle
+        // Motorwellenwinkel auslesen
         encoder_driver_get_angles(shaft_angles);
-        udp_interface_add_control_sample(shaft_angles[0], shaft_angles[1]);
 
-        // Task 1.4: Calculate motor voltages
-        float t = (float)esp_timer_get_time() / 1e6f;
+        // Radposition und Radgeschwindigkeit berechnen
+        motor_model_calc_q(shaft_angles, q);
+        motor_model_calc_qd(q, qd);
 
-        float motor_voltages[2] = {
-            sinf(0.2f * (float)M_PI * t),
-            -(2.0f * triangle_wave(0.5f * t) - 1.0f)};
+        // Beide Radpositionen an das WebGUI senden
+        udp_interface_add_control_sample(q[0], q[1]);
 
-        // Set motor voltages
+        // Für den Test von Hand 0 V vorgeben
         motor_driver_set_voltage(motor_voltages);
 
-        // Wait for next control cycle
         xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(cfg.task_period_ms));
     }
 
-    // Cleanup
-    xEventGroupClearBits(control_system_event_group,
-                         CONTROL_SYSTEM_INITIALIZED_BIT);
+    xEventGroupClearBits(
+        control_system_event_group,
+        CONTROL_SYSTEM_INITIALIZED_BIT);
+
+    motor_model_cleanup();
 
     ESP_ERROR_CHECK(safety_system_unregister_task());
     ESP_LOGI(TAG, "Control system task finished.");

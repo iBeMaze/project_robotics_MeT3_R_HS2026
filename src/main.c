@@ -63,6 +63,28 @@ void app_main()
     };
     ESP_ERROR_CHECK(udp_interface_init(&udp_config));
 
+    // Motor model parameters for initialization
+    static const motor_model_params_t motor_params[2] = {
+        {
+            // Motor A
+            .transmission_ratio = MOTOR_MODEL_TRANSMISSION_RATIO,
+            .armature_resistance = MOTOR_MODEL_ARMATURE_RESISTANCE,
+            .motor_constant = MOTOR_MODEL_MOTOR_CONSTANT,
+            .max_torque_intermittent = MOTOR_MODEL_MAX_TORQUE_INTERMITTENT,
+            .max_velocity = MOTOR_MODEL_MAX_VELOCITY,
+            .invert_direction = true,
+        },
+        {
+            // Motor B
+            .transmission_ratio = MOTOR_MODEL_TRANSMISSION_RATIO,
+            .armature_resistance = MOTOR_MODEL_ARMATURE_RESISTANCE,
+            .motor_constant = MOTOR_MODEL_MOTOR_CONSTANT,
+            .max_torque_intermittent = MOTOR_MODEL_MAX_TORQUE_INTERMITTENT,
+            .max_velocity = MOTOR_MODEL_MAX_VELOCITY,
+            .invert_direction = false,
+        },
+    };
+
     const control_system_config_t control_config = {
         .task_period_ms = CONTROL_SYSTEM_TASK_PERIOD_MS,
         .encoder_config = {
@@ -74,7 +96,15 @@ void app_main()
             .min_bus_voltage = MOTOR_DRIVER_MIN_BUS_VOLTAGE,
             .motor_A_free_spin = MOTOR_DRIVER_MOTOR_A_FREE_SPIN,
             .motor_B_free_spin = MOTOR_DRIVER_MOTOR_B_FREE_SPIN,
+        },
+
+        // Motor model configuration
+        .motor_model_config = {
+            .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
+            .params = motor_params,
+            .nr_of_motors = 2,
         }
+
     };
     ESP_ERROR_CHECK(control_system_init(&control_config));
 

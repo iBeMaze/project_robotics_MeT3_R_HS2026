@@ -44,3 +44,11 @@
 
 // Sequencer configuration constants
 #define SEQUENCER_TASK_PERIOD_MS 100 /**< Sequencer task period [ms] */
+
+// Motor model configuration constants
+#define MOTOR_MODEL_TRANSMISSION_RATIO 33.0f         /**< Motor transmission ratio [- or 1/m] */
+#define MOTOR_MODEL_ARMATURE_RESISTANCE 8.0f         /**< Motor armature resistance [Ohm] */
+#define MOTOR_MODEL_MOTOR_CONSTANT 0.00844f          /**< Motor constant [Nm/A] */
+#define MOTOR_MODEL_MAX_TORQUE_INTERMITTENT 0.00459f /**< Maximum intermittent input shaft torque [Nm] */
+#define MOTOR_MODEL_MAX_VELOCITY 523.60f             /**< Maximum input shaft velocity [rad/s] */
+#define MOTOR_MODEL_INVERT_DIRECTION false           /**< Flag to indicate if the motor direction should be inverted */
