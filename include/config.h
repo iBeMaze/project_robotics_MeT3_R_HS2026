@@ -54,8 +54,8 @@
 #define MOTOR_MODEL_INVERT_DIRECTION false           /**< Flag to indicate if the motor direction should be inverted */
 
 // PD-Regler für ein frei drehendes Rad
-#define PD_CONTROLLER_KP 1400.0f
-#define PD_CONTROLLER_KD 120.0f
+#define PD_CONTROLLER_KP 4200.0f
+#define PD_CONTROLLER_KD 90.0f
 
 // Radträgheit plus auf die Radachse umgerechnete Rotorträgheit [kg*m^2]
 #define PD_CONTROLLER_INERTIA 0.000094052f
