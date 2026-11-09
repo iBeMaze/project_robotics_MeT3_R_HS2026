@@ -84,6 +84,7 @@ void control_system_task(void *arg)
     float qd[2] = {0.0f, 0.0f};
     float Q[2] = {0.0f, 0.0f};
     float motor_voltages[2] = {0.0f, 0.0f};
+    float q_des[2] = {0.0f, 0.0f};
 
     TickType_t last_wake = xTaskGetTickCount();
 
@@ -100,22 +101,17 @@ void control_system_task(void *arg)
         //    qd enthält die Geschwindigkeiten in rad/s.
         motor_model_calc_qd(q, qd);
 
-        // 4. Rad A dient als Sollwert für Rad B.
-        //    Der PD-Regler hat dim = 1 und verarbeitet deshalb
-        //    jeweils genau einen Wert an den übergebenen Adressen:
-        //      Istwert: q[1] = Winkel von Rad B
-        //      Sollwert: q[0] = Winkel von Rad A
-        //      Ausgang: Q[1] = gewünschtes Drehmoment für Rad B
-        Q[0] = 0.0f;
-        pd_controller_calc_Q(&q[1], &q[0], &Q[1]);
+        // 4. Jedes Rad verwendet die Position des anderen als Sollwert.
+        q_des[0] = q[1]; // Rad A soll Rad B folgen.
+        q_des[1] = q[0]; // Rad B soll Rad A folgen.
 
-        // 5. Raddrehmoment und Radgeschwindigkeit in Spannung umrechnen.
+        // 5. Drehmomente für beide Räder berechnen.
+        //    Dafür muss der PD-Regler mit dim = 2 initialisiert sein.
+        pd_controller_calc_Q(q, q_des, Q);
+
+        // 6. Beide Drehmomente mit der jeweiligen Radgeschwindigkeit
+        //    in Motorspannungen umrechnen.
         motor_model_calc_voltage(Q, qd, motor_voltages);
-
-        // 6. Rad A erhält keine aktive Ansteuerspannung.
-        //    Explizit nach dem Motorenmodell setzen, weil dieses auch
-        //    bei Q[0] = 0 einen geschwindigkeitsabhängigen Anteil berechnet.
-        motor_voltages[0] = 0.0f;
 
         // 7. Spannungen an die Motoren ausgeben.
         motor_driver_set_voltage(motor_voltages);
