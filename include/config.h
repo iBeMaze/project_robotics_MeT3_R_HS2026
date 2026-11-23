@@ -57,5 +57,10 @@
 #define PD_CONTROLLER_KP 4200.0f
 #define PD_CONTROLLER_KD 90.0f
 
+// PI-Regler für ein einzelnes Rad
+#define PI_CONTROLLER_KP 86.96f
+#define PI_CONTROLLER_KI 3857.88f
+#define PI_CONTROLLER_INTEGRAL_LIMIT 0.1f
+
 // Radträgheit plus auf die Radachse umgerechnete Rotorträgheit [kg*m^2]
 #define PD_CONTROLLER_INERTIA 0.000094052f

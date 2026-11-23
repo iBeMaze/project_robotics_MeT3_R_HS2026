@@ -92,6 +92,18 @@ void app_main()
         PD_CONTROLLER_INERTIA, 0.0f,
         0.0f, PD_CONTROLLER_INERTIA};
 
+    // Der PI-Geschwindigkeitsregler regelt nur ein einzelnes Rad (dim = 1),
+    // daher reduziert sich die Trägheitsmatrix auf einen Skalar: {J}.
+    // Der PI-Regler liefert eine gewünschte Beschleunigung; erst die Multiplikation
+    // mit M ergibt das Drehmoment Q = M * (Kp*e + Ki*∫e) [Nm].
+    // Es wird dieselbe Trägheit wie beim PD-Regler verwendet, da es sich um
+    // dasselbe Rad handelt (Radträgheit + auf die Radachse umgerechnete
+    // Rotorträgheit, siehe PD_CONTROLLER_INERTIA in config.h).
+    // "static", weil der Regler nur den Pointer speichert und das Array
+    // nach dem Ende von app_main() gültig bleiben muss.
+    static const float pi_mass_matrix[1] = {
+        PD_CONTROLLER_INERTIA};
+
     const control_system_config_t control_config = {
         .task_period_ms = CONTROL_SYSTEM_TASK_PERIOD_MS,
         .encoder_config = {
@@ -118,6 +130,15 @@ void app_main()
             .kd = PD_CONTROLLER_KD,
             .M = pd_mass_matrix,
             .dim = 2,
+        },
+        .pi_controller_config = {
+            .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
+            .kp = PI_CONTROLLER_KP,
+            .ki = PI_CONTROLLER_KI,
+            .M = pi_mass_matrix,
+            .dim = 1,
+            // Integral limit for the PI controller to prevent windup.
+            .integral_limit = PI_CONTROLLER_INTEGRAL_LIMIT,
         }
 
     };
