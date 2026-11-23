@@ -80,57 +80,83 @@ void control_system_task(void *arg)
         pdTRUE,
         portMAX_DELAY);
 
-    // Das Motorenmodell verarbeitet weiterhin beide Motoren.
+    // Motor- und Reglergrössen.
     float shaft_angles[2] = {0.0f, 0.0f};
     float q[2] = {0.0f, 0.0f};
     float qd[2] = {0.0f, 0.0f};
+    float qd_des[2] = {0.0f, 0.0f};
     float Q[2] = {0.0f, 0.0f};
     float motor_voltages[2] = {0.0f, 0.0f};
-    float qd_B_des = 0.0f;
 
-    // Motorseitige Maximalgeschwindigkeit auf die Radseite umrechnen.
-    const float max_wheel_velocity =
-        cfg.motor_model_config.params[1].max_velocity /
-        cfg.motor_model_config.params[1].transmission_ratio;
+    // Kinematik-Zustände.
+    float xi[3] = {0.0f, 0.0f, 0.0f};
+    float xid[3] = {0.0f, 0.0f, 0.0f};
 
-    // Aktuelle Stellung von Rad A als Nullstellung speichern.
-    encoder_driver_get_angles(shaft_angles);
-    motor_model_calc_q(shaft_angles, q);
-    const float q_A_zero = q[0];
+    // Lineare Radgeschwindigkeiten [m/s].
+    float wheel_velocity[2] = {0.0f, 0.0f};
+    float wheel_velocity_des[2] = {0.0f, 0.0f};
+
+    const float wheel_radius_m = 0.04f;
+
+    // Sollgeschwindigkeit im Roboterkoordinatensystem.
+    // Test 1: Geradeausfahrt mit 0.10 m/s.
+    // float xid_des[3] = {0.10f, 0.0f, 0.0f};
+
+    // Test 2: Rotation auf der Stelle.
+    float xid_des[3] = {0.0f, 0.0f, 1.0f};
 
     pi_controller_reset_integrator();
     pi_controller_enable_integrator();
-
-    // Kinematik-Zustände initialisieren
-    float xi[3] = {0.0f, 0.0f, 0.0f};  // x, y, phi
-    float xid[3] = {0.0f, 0.0f, 0.0f}; // vx, vy, omega
-    const float wheel_radius_m = 0.04f;
 
     TickType_t last_wake = xTaskGetTickCount();
 
     while (!safety_system_is_shutting_down())
     {
-        // 1. Motorwellenwinkel erfassen und in Radgrössen umrechnen.
+        // 1. Encoder auslesen und Radgrössen berechnen.
         encoder_driver_get_angles(shaft_angles);
         motor_model_calc_q(shaft_angles, q);
         motor_model_calc_qd(q, qd);
 
-        // 2. Radwinkelgeschwindigkeit [rad/s] in Umfangsgeschwindigkeit [m/s] umrechnen.
-        const float wheel_velocity[2] = {
-            wheel_radius_m * qd[0], // links, falls Motor A links sitzt
-            wheel_radius_m * qd[1]  // rechts, falls Motor B rechts sitzt
-        };
+        // 2. Winkelgeschwindigkeit in lineare
+        // Radgeschwindigkeit umrechnen.
+        wheel_velocity[0] = wheel_radius_m * qd[0];
+        wheel_velocity[1] = wheel_radius_m * qd[1];
 
-        // 3. Globale Geschwindigkeit berechnen und Pose aktualisieren.
-        kinematics_calc_fw_kin_odom(wheel_velocity, xi, xid);
+        // 3. Vorwärtskinematik und Odometrie (Aufgabe 4.1).
+        kinematics_calc_fw_kin_odom(
+            wheel_velocity, xi, xid);
 
-        // 4. Pose und Geschwindigkeit an das WebGUI senden.
+        // 4. Rückwärtskinematik (Aufgabe 4.2).
+        // Roboter-Sollgeschwindigkeit -> Rad-Sollgeschwindigkeit.
+        kinematics_calc_inv_kin(
+            xid_des, wheel_velocity_des);
+
+        // 5. Lineare Radgeschwindigkeit [m/s]
+        // in Radwinkelgeschwindigkeit [rad/s] umrechnen.
+        qd_des[0] = wheel_velocity_des[0] / wheel_radius_m;
+        qd_des[1] = wheel_velocity_des[1] / wheel_radius_m;
+
+        // 6. PI-Geschwindigkeitsregler.
+        // Ist- und Sollgeschwindigkeit -> Drehmoment.
+        pi_controller_calc_Q(qd, qd_des, Q);
+
+        // 7. Motor-Modell.
+        // Drehmoment und Istgeschwindigkeit -> Spannung.
+        motor_model_calc_voltage(Q, qd, motor_voltages);
+
+        // 8. Motorspannungen setzen.
+        motor_driver_set_voltage(motor_voltages);
+
+        // 9. Pose und Geschwindigkeit per UDP senden.
         udp_interface_add_control_sample(xi, xid);
 
-        // 5. Bis zum nächsten Regelzyklus warten.
-        xTaskDelayUntil(&last_wake, pdMS_TO_TICKS(cfg.task_period_ms));
+        // 10. Auf den nächsten Regelzyklus warten.
+        xTaskDelayUntil(
+            &last_wake,
+            pdMS_TO_TICKS(cfg.task_period_ms));
     }
 
+    // Regelung deaktivieren und Motoren stoppen.
     pi_controller_disable_integrator();
     pi_controller_reset_integrator();
 

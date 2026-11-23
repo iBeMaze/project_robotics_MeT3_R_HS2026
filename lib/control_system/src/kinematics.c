@@ -55,5 +55,14 @@ void kinematics_calc_fw_kin_odom(const float qd[2], float xi[3], float xid[3])
 
 void kinematics_calc_inv_kin(const float xid_d[3], float qd_d[2])
 {
-    /* TO DO */
+    // Sollgeschwindigkeiten im Roboterkoordinatensystem.
+    const float vx = xid_d[0];
+    const float omega = xid_d[2];
+
+    // Abstand von der Robotermitte zu einem Rad.
+    const float half_b = cfg.wheel_distance / 2.0f;
+
+    // Lineare Sollgeschwindigkeiten der beiden Räder [m/s].
+    qd_d[0] = vx - half_b * omega; // Links
+    qd_d[1] = vx + half_b * omega; // Rechts
 }
