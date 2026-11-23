@@ -139,6 +139,10 @@ void app_main()
             .dim = 1,
             // Integral limit for the PI controller to prevent windup.
             .integral_limit = PI_CONTROLLER_INTEGRAL_LIMIT,
+        },
+        .kinematics_config = {
+            .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
+            .wheel_distance = KINEMATICS_WHEEL_DISTANCE_M,
         }
 
     };

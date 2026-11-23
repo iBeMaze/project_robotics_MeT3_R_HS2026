@@ -23,7 +23,7 @@
  *
  * // Add telemetry samples
  * udp_interface_add_safety_sample(safety_level);
- * udp_interface_add_control_sample(x, y, phi, v, omega);
+ * udp_interface_add_control_sample(xi, xid);
  * @endcode
  */
 
@@ -76,10 +76,10 @@ void udp_interface_add_safety_sample(safety_level_t safety_level);
  * This function is called by the control system to add a new telemetry control sample.
  * The sample will be sent to the host over UDP in the next batch.
  *
- * @param enc_A_pos Encoder A position (rad)
- * @param enc_B_pos Encoder B position (rad)
+ * @param xi Robot pose [x, y, phi] in the global frame [m, m, rad]
+ * @param xid Robot velocity [vx, vy, omega] in the global frame [m/s, m/s, rad/s]
  */
-void udp_interface_add_control_sample(float enc_A_pos, float enc_B_pos);
+void udp_interface_add_control_sample(const float xi[3], const float xid[3]);
 
 /**
  * @brief UDP interface task

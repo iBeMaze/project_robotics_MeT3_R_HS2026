@@ -15,8 +15,12 @@
  * ("control" samples or the "safety" sample).
  */
 const SIGNALS = {
-  enc_A_pos:      { label: "Encoder A Position", color: getVar("--sig-enc-A"),  source: "control" },
-  enc_B_pos:      { label: "Encoder B Position", color: getVar("--sig-enc-B"),  source: "control" },
+  x:              { label: "x [m]",              color: getVar("--sig-x"),      source: "control" },
+  y:              { label: "y [m]",              color: getVar("--sig-y"),      source: "control" },
+  phi:            { label: "φ [rad]",            color: getVar("--sig-phi"),    source: "control" },
+  vx:             { label: "vx [m/s]",           color: getVar("--sig-vx"),     source: "control" },
+  vy:             { label: "vy [m/s]",           color: getVar("--sig-vy"),     source: "control" },
+  omega:          { label: "ω [rad/s]",          color: getVar("--sig-omega"),  source: "control" },
   safety_level:   { label: "Safety Level",       color: getVar("--sig-safety"), source: "safety" },
 };
 
@@ -99,7 +103,8 @@ const panels = []; // { id, title, signals: Set<string>, windowSec, chart: Chart
  *        (Pose, Velocity, Safety).
  */
 function defaultPanels() {
-  addPanel("Encoder Position", ["enc_A_pos", "enc_B_pos"], 30);
+  addPanel("Pose", ["x", "y", "phi"], 30);
+  addPanel("Velocity", ["vx", "vy", "omega"], 30);
   addPanel("Safety", ["safety_level"], 30);
 }
 
@@ -346,6 +351,24 @@ function safetyLevelToString(level) {
   }
 }
 
+/** @brief Signal keys carried by every control sample, in wire order. */
+const CONTROL_KEYS = ["x", "y", "phi", "vx", "vy", "omega"];
+
+/**
+ * @brief Show the latest pose/velocity values (with units) in the sidebar.
+ * @param {object} c Latest control sample from the /events payload.
+ */
+function renderPoseReadout(c) {
+  const fmt = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : "--");
+  document.getElementById("ro-x").textContent = fmt(c.x, 3);
+  document.getElementById("ro-y").textContent = fmt(c.y, 3);
+  document.getElementById("ro-phi").textContent = fmt(c.phi, 3);
+  document.getElementById("ro-phi-deg").textContent = fmt(c.phi * 180 / Math.PI, 1);
+  document.getElementById("ro-vx").textContent = fmt(c.vx, 3);
+  document.getElementById("ro-vy").textContent = fmt(c.vy, 3);
+  document.getElementById("ro-omega").textContent = fmt(c.omega, 3);
+}
+
 /** @brief `performance.now()` timestamp of the last received SSE message; drives the connection-health dot. */
 let lastRxTime = 0;
 
@@ -365,8 +388,11 @@ function connectStream() {
     }
     for (const c of batch.control_samples) {
       const tSec = toSessionSeconds(c.t_us);
-      pushSample("enc_A_pos", tSec, c.enc_A_pos);
-      pushSample("enc_B_pos", tSec, c.enc_B_pos);
+      for (const key of CONTROL_KEYS) pushSample(key, tSec, c[key]);
+    }
+
+    if (batch.control_samples.length) {
+      renderPoseReadout(batch.control_samples[batch.control_samples.length - 1]);
     }
 
     if (batch.safety_samples.length) {

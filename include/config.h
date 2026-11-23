@@ -64,3 +64,6 @@
 
 // Radträgheit plus auf die Radachse umgerechnete Rotorträgheit [kg*m^2]
 #define PD_CONTROLLER_INERTIA 0.000094052f
+
+// Kinematics configuration constants
+#define KINEMATICS_WHEEL_DISTANCE_M 0.155f /**< Distance between the wheels [m] */

@@ -105,8 +105,12 @@ def _on_telemetry(batch: TelemetryBatch) -> None:
         "control_samples": [
             {
                 "t_us": c.timestamp_us,
-                "enc_A_pos": c.enc_A_pos,
-                "enc_B_pos": c.enc_B_pos,
+                "x": c.x,
+                "y": c.y,
+                "phi": c.phi,
+                "vx": c.vx,
+                "vy": c.vy,
+                "omega": c.omega,
             }
             for c in batch.control_samples
         ],

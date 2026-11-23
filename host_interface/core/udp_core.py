@@ -66,8 +66,10 @@ STEPS_PER_BATCH = 5
 
 ## One safety sample: `timestamp_us` (uint32), `safety_level` (uint8).
 SAFETY_SAMPLE_FMT = "<IB"
-## One control sample: `timestamp_us` (uint32), `enc_A_pos, enc_B_pos` (2x float32).
-CONTROL_SAMPLE_FMT = "<I2f"
+## One control sample: `timestamp_us` (uint32), then the global pose
+#  `x, y, phi` [m, m, rad] and velocity `vx, vy, omega` [m/s, m/s, rad/s]
+#  (6x float32, in this order).
+CONTROL_SAMPLE_FMT = "<I6f"
 ## One sequencer step: `step_type, step_id` (uint8 each), `duration_ms` (uint32).
 SEQUENCER_STEP_FMT = "<BBI"
 ## Telemetry packet header: `magic, msg_type` (uint8 each), `seq` (uint16),
@@ -210,10 +212,18 @@ class ControlSample:
     """
     ## ESP32-side timestamp of the sample, in microseconds since boot.
     timestamp_us: int
-    ## Encoder A position.
-    enc_A_pos: float
-    ## Encoder B position.
-    enc_B_pos: float
+    ## Global pose x [m].
+    x: float
+    ## Global pose y [m].
+    y: float
+    ## Global heading phi [rad].
+    phi: float
+    ## Global velocity vx [m/s].
+    vx: float
+    ## Global velocity vy [m/s].
+    vy: float
+    ## Angular velocity omega [rad/s].
+    omega: float
 
 
 @dataclass
@@ -377,8 +387,8 @@ def parse_telemetry(data: bytes) -> Optional[TelemetryBatch]:
     for _ in range(control_cnt):
         if offset + CONTROL_SAMPLE_SIZE > len(data):
             break
-        ts, enc_A_pos, enc_B_pos = struct.unpack_from(CONTROL_SAMPLE_FMT, data, offset)
-        batch.control_samples.append(ControlSample(ts, enc_A_pos, enc_B_pos))
+        ts, x, y, phi, vx, vy, omega = struct.unpack_from(CONTROL_SAMPLE_FMT, data, offset)
+        batch.control_samples.append(ControlSample(ts, x, y, phi, vx, vy, omega))
         offset += CONTROL_SAMPLE_SIZE
 
     offset = HEADER_SIZE + SAMPLES_PER_BATCH * (SAFETY_SAMPLE_SIZE + CONTROL_SAMPLE_SIZE)
