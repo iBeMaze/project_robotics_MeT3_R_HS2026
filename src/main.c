@@ -140,7 +140,18 @@ void app_main()
         .kinematics_config = {
             .dt = CONTROL_SYSTEM_TASK_PERIOD_S,
             .wheel_distance = KINEMATICS_WHEEL_DISTANCE_M,
-        }
+
+        },
+
+        .position_controller_config = {
+            .k1 = POSITION_CONTROLLER_K1,
+            .k2 = POSITION_CONTROLLER_K2,
+            .k3 = POSITION_CONTROLLER_K3,
+            .position_tolerance = POSITION_CONTROLLER_POSITION_TOLERANCE,
+            .orientation_tolerance = POSITION_CONTROLLER_ORIENTATION_TOLERANCE,
+            .max_linear_velocity_x = POSITION_CONTROLLER_MAX_LINEAR_VELOCITY_X,
+            .max_angular_velocity = POSITION_CONTROLLER_MAX_ANGULAR_VELOCITY,
+        },
 
     };
     ESP_ERROR_CHECK(control_system_init(&control_config));

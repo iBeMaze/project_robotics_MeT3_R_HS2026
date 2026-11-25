@@ -62,6 +62,7 @@ esp_err_t control_system_init(const control_system_config_t *config)
     ESP_ERROR_CHECK(pd_controller_init(&cfg.pd_controller_config));
     ESP_ERROR_CHECK(pi_controller_init(&cfg.pi_controller_config));
     ESP_ERROR_CHECK(kinematics_init(&cfg.kinematics_config));
+    ESP_ERROR_CHECK(position_controller_init(&cfg.position_controller_config));
 
     // Set the control system initialized bit in the event group
     xEventGroupSetBits(control_system_event_group, CONTROL_SYSTEM_INITIALIZED_BIT);
@@ -98,12 +99,9 @@ void control_system_task(void *arg)
 
     const float wheel_radius_m = 0.04f;
 
-    // Sollgeschwindigkeit im Roboterkoordinatensystem.
-    // Test 1: Geradeausfahrt mit 0.10 m/s.
-    // float xid_des[3] = {0.10f, 0.0f, 0.0f};
-
-    // Test 2: Rotation auf der Stelle.
-    float xid_des[3] = {0.0f, 0.0f, 1.0f};
+    // Sollgeschwindigkeit des Roboters [vx, vy, omega].
+    // Wird vom Positionsregler berechnet.
+    float xid_des[3] = {0.0f, 0.0f, 0.0f};
 
     pi_controller_reset_integrator();
     pi_controller_enable_integrator();
@@ -126,31 +124,35 @@ void control_system_task(void *arg)
         kinematics_calc_fw_kin_odom(
             wheel_velocity, xi, xid);
 
-        // 4. Rückwärtskinematik (Aufgabe 4.2).
+        // 4. Kartesischer Positionsregler (Aufgabe 5.1).
+        // Istpose -> Sollgeschwindigkeit des Roboters.
+        position_controller_run(xi, xid_des);
+
+        // 5. Rückwärtskinematik (Aufgabe 4.2).
         // Roboter-Sollgeschwindigkeit -> Rad-Sollgeschwindigkeit.
         kinematics_calc_inv_kin(
             xid_des, wheel_velocity_des);
 
-        // 5. Lineare Radgeschwindigkeit [m/s]
+        // 6. Lineare Radgeschwindigkeit [m/s]
         // in Radwinkelgeschwindigkeit [rad/s] umrechnen.
         qd_des[0] = wheel_velocity_des[0] / wheel_radius_m;
         qd_des[1] = wheel_velocity_des[1] / wheel_radius_m;
 
-        // 6. PI-Geschwindigkeitsregler.
+        // 7. PI-Geschwindigkeitsregler.
         // Ist- und Sollgeschwindigkeit -> Drehmoment.
         pi_controller_calc_Q(qd, qd_des, Q);
 
-        // 7. Motor-Modell.
+        // 8. Motor-Modell.
         // Drehmoment und Istgeschwindigkeit -> Spannung.
         motor_model_calc_voltage(Q, qd, motor_voltages);
 
-        // 8. Motorspannungen setzen.
+        // 9. Motorspannungen setzen.
         motor_driver_set_voltage(motor_voltages);
 
-        // 9. Pose und Geschwindigkeit per UDP senden.
+        // 10. Pose und Geschwindigkeit per UDP senden.
         udp_interface_add_control_sample(xi, xid);
 
-        // 10. Auf den nächsten Regelzyklus warten.
+        // 11. Auf den nächsten Regelzyklus warten.
         xTaskDelayUntil(
             &last_wake,
             pdMS_TO_TICKS(cfg.task_period_ms));

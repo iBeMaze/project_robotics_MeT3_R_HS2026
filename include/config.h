@@ -67,3 +67,14 @@
 
 // Kinematics configuration constants
 #define KINEMATICS_WHEEL_DISTANCE_M 0.155f /**< Distance between the wheels [m] */
+
+// Cartesian position controller configuration
+#define POSITION_CONTROLLER_K1 1.0f
+#define POSITION_CONTROLLER_K2 2.0f
+#define POSITION_CONTROLLER_K3 1.0f
+
+#define POSITION_CONTROLLER_POSITION_TOLERANCE 0.02f    // [m]
+#define POSITION_CONTROLLER_ORIENTATION_TOLERANCE 0.05f // [rad]
+
+#define POSITION_CONTROLLER_MAX_LINEAR_VELOCITY_X 0.10f // [m/s]
+#define POSITION_CONTROLLER_MAX_ANGULAR_VELOCITY 1.0f   // [rad/s]

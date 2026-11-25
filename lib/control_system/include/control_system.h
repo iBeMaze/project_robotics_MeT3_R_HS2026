@@ -31,6 +31,7 @@
 #include "pd_controller.h"
 #include "pi_controller.h"
 #include "kinematics.h"
+#include "position_controller_diff_drive.h"
 /* Add other necessary includes here */
 
 /**
@@ -38,14 +39,15 @@
  */
 typedef struct
 {
-    uint32_t task_period_ms;                     /**< Control system task period in milliseconds */
-    encoder_driver_config_t encoder_config;      /**< Configuration for the encoder driver */
-    motor_driver_config_t motor_driver_config;   /**< Configuration for the motor driver */
-    motor_model_config_t motor_model_config;     /**< Configuration for the motor model */
-    pd_controller_config_t pd_controller_config; /**< Configuration for the PD controller */
-    pi_controller_config_t pi_controller_config; /**< Configuration for the PI controller */
-    kinematics_config_t kinematics_config;       /**< Configuration for the kinematics module */
-    /* Add other configuration structures here */
+    uint32_t task_period_ms;                                 /**< Control system task period in milliseconds */
+    encoder_driver_config_t encoder_config;                  /**< Configuration for the encoder driver */
+    motor_driver_config_t motor_driver_config;               /**< Configuration for the motor driver */
+    motor_model_config_t motor_model_config;                 /**< Configuration for the motor model */
+    pd_controller_config_t pd_controller_config;             /**< Configuration for the PD controller */
+    pi_controller_config_t pi_controller_config;             /**< Configuration for the PI controller */
+    kinematics_config_t kinematics_config;                   /**< Configuration for the kinematics module */
+    position_controller_config_t position_controller_config; /**< Configuration for the position controller */
+                                                             /* Add other configuration structures here */
 } control_system_config_t;
 
 /**
