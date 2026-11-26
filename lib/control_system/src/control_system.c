@@ -14,6 +14,7 @@
 #include <esp_log.h>
 #include <esp_timer.h>
 #include <math.h>
+#include "end_effector_kinematics.h"
 
 static const char *TAG = "Control System"; /**< Tag for logging purposes */
 
@@ -89,9 +90,13 @@ void control_system_task(void *arg)
     float Q[2] = {0.0f, 0.0f};
     float motor_voltages[2] = {0.0f, 0.0f};
 
-    // Kinematik-Zustände.
+    // Kinematik-Zustände des Roboters.
     float xi[3] = {0.0f, 0.0f, 0.0f};
     float xid[3] = {0.0f, 0.0f, 0.0f};
+
+    // Kinematik-Zustände des Endeffektors (Aufgabe 6.1).
+    float xi_tcp[3] = {0.0f, 0.0f, 0.0f};
+    float xid_tcp[3] = {0.0f, 0.0f, 0.0f};
 
     // Lineare Radgeschwindigkeiten [m/s].
     float wheel_velocity[2] = {0.0f, 0.0f};
@@ -124,6 +129,10 @@ void control_system_task(void *arg)
         kinematics_calc_fw_kin_odom(
             wheel_velocity, xi, xid);
 
+        // 3.1 Vorwärtskinematik des Endeffektors (Aufgabe 6.1).
+        end_effector_kinematics_calc_fw(
+            xi, xid, xi_tcp, xid_tcp);
+
         // 4. Kartesischer Positionsregler (Aufgabe 5.1).
         // Istpose -> Sollgeschwindigkeit des Roboters.
         position_controller_run(xi, xid_des);
@@ -149,8 +158,8 @@ void control_system_task(void *arg)
         // 9. Motorspannungen setzen.
         motor_driver_set_voltage(motor_voltages);
 
-        // 10. Pose und Geschwindigkeit per UDP senden.
-        udp_interface_add_control_sample(xi, xid);
+        // 10. TCP-Pose und TCP-Geschwindigkeit per UDP senden.
+        udp_interface_add_control_sample(xi_tcp, xid_tcp);
 
         // 11. Auf den nächsten Regelzyklus warten.
         xTaskDelayUntil(
