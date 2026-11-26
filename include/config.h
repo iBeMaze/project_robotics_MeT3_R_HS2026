@@ -28,7 +28,7 @@
 #define UPD_INTERFACE_TASK_PERIOD_MS 20      /**< Network task period [ms] */
 #define UPD_INTERFACE_TELEMETRY_QUEUE_LEN 64 /**< Length of the telemetry queue [-] */
 
-// Encoder driver configuration constants
+// Encoder driver configuration constantsö
 #define ENCODER_DRIVER_ENC_A_PPR 16.0f /**< Encoder A pulses per revolution */
 #define ENCODER_DRIVER_ENC_B_PPR 16.0f /**< Encoder B pulses per revolution */
 
@@ -70,7 +70,7 @@
 
 // Cartesian position controller configuration
 #define POSITION_CONTROLLER_K1 1.0f
-#define POSITION_CONTROLLER_K2 2.0f
+#define POSITION_CONTROLLER_K2 1.5f
 #define POSITION_CONTROLLER_K3 1.0f
 
 #define POSITION_CONTROLLER_POSITION_TOLERANCE 0.02f    // [m]
