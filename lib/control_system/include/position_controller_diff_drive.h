@@ -61,3 +61,7 @@ void position_controller_abort(void);
  * @param xid_d Pointer to an array where the desired robot velocities will be stored [vx, vy, omega].
  */
 void position_controller_run(const float xi[3], float xid_d[3]);
+
+void position_controller_run_tcp(
+    const float xi_tcp[3],
+    float xid_tcp_des[2]);

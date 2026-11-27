@@ -98,6 +98,9 @@ void control_system_task(void *arg)
     float xi_tcp[3] = {0.0f, 0.0f, 0.0f};
     float xid_tcp[3] = {0.0f, 0.0f, 0.0f};
 
+    // Globale Sollgeschwindigkeit des Endeffektors [m/s].
+    float xid_tcp_des[2] = {0.0f, 0.0f};
+
     // Lineare Radgeschwindigkeiten [m/s].
     float wheel_velocity[2] = {0.0f, 0.0f};
     float wheel_velocity_des[2] = {0.0f, 0.0f};
@@ -133,9 +136,35 @@ void control_system_task(void *arg)
         end_effector_kinematics_calc_fw(
             xi, xid, xi_tcp, xid_tcp);
 
-        // 4. Kartesischer Positionsregler (Aufgabe 5.1).
-        // Istpose -> Sollgeschwindigkeit des Roboters.
-        position_controller_run(xi, xid_des);
+        // 4. TCP-Positionsregler (Aufgabe 6.2).
+        position_controller_run_tcp(
+            xi_tcp, xid_tcp_des);
+
+        // 4.1 Inverse Endeffektor-Kinematik (Aufgabe 6.1).
+        end_effector_kinematics_calc_inv(
+            xi, xid_tcp_des, xid_des);
+
+        // Roboter-Sollgeschwindigkeiten gemeinsam begrenzen.
+        float scale = 1.0f;
+
+        const float max_v =
+            cfg.position_controller_config.max_linear_velocity_x;
+
+        const float max_omega =
+            cfg.position_controller_config.max_angular_velocity;
+
+        if (fabsf(xid_des[0]) > max_v)
+        {
+            scale = fminf(scale, max_v / fabsf(xid_des[0]));
+        }
+
+        if (fabsf(xid_des[2]) > max_omega)
+        {
+            scale = fminf(scale, max_omega / fabsf(xid_des[2]));
+        }
+
+        xid_des[0] *= scale;
+        xid_des[2] *= scale;
 
         // 5. Rückwärtskinematik (Aufgabe 4.2).
         // Roboter-Sollgeschwindigkeit -> Rad-Sollgeschwindigkeit.

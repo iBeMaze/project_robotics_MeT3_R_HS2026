@@ -12,6 +12,7 @@
 #include <freertos/event_groups.h>
 #include <freertos/semphr.h>
 #include <math.h>
+#include "position_controller_end_effector.h"
 
 static position_controller_config_t cfg = {0}; /**< Configuration for the position controller */
 
@@ -167,4 +168,48 @@ void position_controller_run(const float xi[3], float xid_d[3])
     xid_d[0] = v;
     xid_d[1] = 0.0f;
     xid_d[2] = omega;
+}
+
+void position_controller_run_tcp(
+    const float xi_tcp[3],
+    float xid_tcp_des[2])
+{
+    // Standardmässig keine Bewegung anfordern.
+    xid_tcp_des[0] = 0.0f;
+    xid_tcp_des[1] = 0.0f;
+
+    // Bei Abbruch oder erreichtem Ziel nicht weiterfahren.
+    EventBits_t events = xEventGroupGetBits(event_group);
+
+    if (events & (TARGET_ABORTED_BIT | TARGET_REACHED_BIT))
+    {
+        return;
+    }
+
+    // Sollposition geschützt auslesen.
+    float target[3];
+
+    xSemaphoreTake(_xi_d_mutex, portMAX_DELAY);
+
+    for (int i = 0; i < 3; i++)
+    {
+        target[i] = _xi_d[i];
+    }
+
+    xSemaphoreGive(_xi_d_mutex);
+
+    // TCP-Positionsregler ausführen.
+    bool reached = position_controller_end_effector_run(
+        xi_tcp,
+        target,
+        cfg.k1,
+        cfg.position_tolerance,
+        fminf(cfg.max_linear_velocity_x, 0.05f),
+        xid_tcp_des);
+
+    // Ziel erreicht an Sequencer melden.
+    if (reached)
+    {
+        xEventGroupSetBits(event_group, TARGET_REACHED_BIT);
+    }
 }
